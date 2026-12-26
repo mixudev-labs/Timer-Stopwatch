@@ -49,29 +49,39 @@ export const PomodoroView: React.FC<PomodoroViewProps> = ({
   onAccentOverride,
   onRegisterShortcut,
 }) => {
-  const [remainingMs, setRemainingMs] = useState(() => getPomodoroRemaining(state))
+  const [, setTick] = useState(0)
   const [showConfig, setShowConfig] = useState(false)
 
+  // Tick only while running — paused state is always read synchronously so
+  // switching Fokus / Istirahat / Istirahat Panjang NEVER flashes stale frames!
+  useEffect(() => {
+    if (!state.running) return
+    const id = window.setInterval(() => setTick((t) => (t + 1) % 100000), 120)
+    return () => window.clearInterval(id)
+  }, [state.running])
+
+  const remainingMs = getPomodoroRemaining(state)
   const phaseColor = PHASE_META[state.phase].color || settings.accentColor
   const totalMs = getPomoPhaseMs(state.phase, pomo)
+  const hasProgress = state.running || remainingMs < totalMs
+  const progress = totalMs > 0 ? remainingMs / totalMs : 0
 
-  useEffect(() => {
-    setRemainingMs(getPomodoroRemaining(state))
-    if (!state.running) return
-    const id = window.setInterval(() => setRemainingMs(getPomodoroRemaining(state)), 120)
-    return () => window.clearInterval(id)
-  }, [state])
-
+  // Update accent WITHOUT cleaning up to null on every phase change (eliminates blink!)
   useEffect(() => {
     onAccentOverride(state.phase === 'focus' ? null : phaseColor)
-    return () => onAccentOverride(null)
   }, [state.phase, phaseColor, onAccentOverride])
 
-  const progress = totalMs > 0 ? remainingMs / totalMs : 0
   useEffect(() => {
-    onProgressChange(state.running || remainingMs < totalMs ? progress : null)
-    return () => onProgressChange(null)
-  }, [progress, state.running, remainingMs, totalMs, onProgressChange])
+    onProgressChange(hasProgress ? progress : null)
+  }, [hasProgress, progress, onProgressChange])
+
+  // Clear accent & progress ONLY when actually unmounting PomodoroView
+  useEffect(() => {
+    return () => {
+      onAccentOverride(null)
+      onProgressChange(null)
+    }
+  }, [onAccentOverride, onProgressChange])
 
   useEffect(() => {
     onRegisterShortcut((key) => {
@@ -99,7 +109,7 @@ export const PomodoroView: React.FC<PomodoroViewProps> = ({
               <button
                 key={p}
                 onClick={() => onSelectPhase(p)}
-                className="relative px-4 py-2 rounded-full text-xs font-medium transition cursor-pointer"
+                className="relative px-4 py-2 rounded-full text-xs font-medium transition-opacity cursor-pointer"
                 style={{
                   color: active ? hexToContrastText(c) : undefined,
                   opacity: active ? 1 : 0.72,
@@ -125,7 +135,7 @@ export const PomodoroView: React.FC<PomodoroViewProps> = ({
         label={stageMode ? settings.stageTitle || PHASE_META[state.phase].label : PHASE_META[state.phase].label}
         settings={settings}
         stageMode={stageMode}
-        progress={state.running || remainingMs < totalMs ? progress : null}
+        progress={hasProgress ? progress : null}
         accentOverride={phaseColor}
       />
 
@@ -139,7 +149,7 @@ export const PomodoroView: React.FC<PomodoroViewProps> = ({
               return (
                 <span
                   key={idx}
-                  className="w-2.5 h-2.5 rounded-full transition-all"
+                  className="w-2.5 h-2.5 rounded-full transition-colors duration-200"
                   style={{
                     background: filled ? phaseColor : settings.isLight ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.16)',
                   }}

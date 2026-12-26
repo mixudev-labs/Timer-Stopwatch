@@ -34,28 +34,33 @@ export const CountdownView: React.FC<CountdownViewProps> = ({
   onProgressChange,
   onRegisterShortcut,
 }) => {
-  const [remainingMs, setRemainingMs] = useState(() => getCountdownRemaining(state))
+  const [, setTick] = useState(0)
   const [editing, setEditing] = useState(false)
   const [editH, setEditH] = useState(0)
   const [editM, setEditM] = useState(5)
   const [editS, setEditS] = useState(0)
 
-  // Keep UI frame synced to global timestamp anchor
+  // Tick only while running; paused state reads synchronously to prevent any flicker
   useEffect(() => {
-    setRemainingMs(getCountdownRemaining(state))
     if (!state.running) return
     const id = window.setInterval(
-      () => setRemainingMs(getCountdownRemaining(state)),
+      () => setTick((t) => (t + 1) % 100000),
       settings.showMs ? 35 : 100
     )
     return () => window.clearInterval(id)
-  }, [state, settings.showMs])
+  }, [state.running, settings.showMs])
 
+  const remainingMs = getCountdownRemaining(state)
+  const hasProgress = state.running || remainingMs < state.durationMs
   const progress = state.durationMs > 0 ? remainingMs / state.durationMs : 0
+
   useEffect(() => {
-    onProgressChange(state.running || remainingMs < state.durationMs ? progress : null)
+    onProgressChange(hasProgress ? progress : null)
+  }, [hasProgress, progress, onProgressChange])
+
+  useEffect(() => {
     return () => onProgressChange(null)
-  }, [progress, state.running, remainingMs, state.durationMs, onProgressChange])
+  }, [onProgressChange])
 
   useEffect(() => {
     onRegisterShortcut((key) => {

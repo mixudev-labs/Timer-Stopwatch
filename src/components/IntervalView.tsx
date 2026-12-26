@@ -38,16 +38,16 @@ export const IntervalView: React.FC<IntervalViewProps> = ({
   onAccentOverride,
   onRegisterShortcut,
 }) => {
-  const [remainingMs, setRemainingMs] = useState(() => getIntervalRemaining(state))
+  const [, setTick] = useState(0)
   const [showConfig, setShowConfig] = useState(false)
 
   useEffect(() => {
-    setRemainingMs(getIntervalRemaining(state))
     if (!state.running) return
-    const id = window.setInterval(() => setRemainingMs(getIntervalRemaining(state)), 90)
+    const id = window.setInterval(() => setTick((t) => (t + 1) % 100000), 90)
     return () => window.clearInterval(id)
-  }, [state])
+  }, [state.running])
 
+  const remainingMs = getIntervalRemaining(state)
   const phaseColor =
     state.phase === 'prep' ? '#eab308' : state.phase === 'work' ? settings.accentColor : '#10b981'
   const phaseLabel =
@@ -57,17 +57,24 @@ export const IntervalView: React.FC<IntervalViewProps> = ({
       ? `${intervalCfg.workLabel} · ${state.round}/${intervalCfg.rounds}`
       : `${intervalCfg.restLabel} · ${state.round}/${intervalCfg.rounds}`
 
+  const totalPhaseMs = Math.max(1000, getIntervalPhaseMs(state.phase, intervalCfg))
+  const hasProgress = state.running || remainingMs < totalPhaseMs
+  const progress = remainingMs / totalPhaseMs
+
   useEffect(() => {
     onAccentOverride(state.phase === 'work' ? null : phaseColor)
-    return () => onAccentOverride(null)
   }, [state.phase, phaseColor, onAccentOverride])
 
-  const totalPhaseMs = Math.max(1000, getIntervalPhaseMs(state.phase, intervalCfg))
-  const progress = remainingMs / totalPhaseMs
   useEffect(() => {
-    onProgressChange(state.running || remainingMs < totalPhaseMs ? progress : null)
-    return () => onProgressChange(null)
-  }, [progress, state.running, remainingMs, totalPhaseMs, onProgressChange])
+    onProgressChange(hasProgress ? progress : null)
+  }, [hasProgress, progress, onProgressChange])
+
+  useEffect(() => {
+    return () => {
+      onAccentOverride(null)
+      onProgressChange(null)
+    }
+  }, [onAccentOverride, onProgressChange])
 
   useEffect(() => {
     onRegisterShortcut((key) => {
