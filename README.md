@@ -19,7 +19,7 @@
 
 ## Live Website
 
-> **Website:** `https://YOUR-DOMAIN.vercel.app` *(ganti dengan URL Vercel kamu setelah deploy)*  
+> **Website:** `https://kronos-iota-nine.vercel.app/` 
 > **Repository:** [github.com/mixudev-labs/Timer-Stopwatch](https://github.com/mixudev-labs/Timer-Stopwatch)
 
 ---
