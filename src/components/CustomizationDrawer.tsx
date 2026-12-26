@@ -483,10 +483,10 @@ export const CustomizationDrawer: React.FC<CustomizationDrawerProps> = ({
                           onChange={(v) => update('fontWeight', v)}
                         />
                         <SliderRow
-                          label="Jarak Huruf"
+                          label="Jarak Angka"
                           valueLabel={settings.letterSpacing.toFixed(2)}
-                          min={-0.04}
-                          max={0.14}
+                          min={-0.08}
+                          max={0.25}
                           step={0.01}
                           value={settings.letterSpacing}
                           onChange={(v) => update('letterSpacing', v)}

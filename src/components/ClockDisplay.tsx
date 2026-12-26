@@ -77,12 +77,14 @@ function getDigitVariants(anim: DigitAnimation) {
 const FixedChar: React.FC<{
   char: string
   widthEm: number
+  marginLeftEm?: number
   animation: DigitAnimation
-}> = ({ char, widthEm, animation }) => {
+}> = ({ char, widthEm, marginLeftEm = 0, animation }) => {
   const variants = getDigitVariants(animation)
   const slotStyle: React.CSSProperties = {
     width: `${widthEm}em`,
     height: '1.14em',
+    marginLeft: marginLeftEm !== 0 ? `${marginLeftEm}em` : undefined,
     perspective: animation === 'flip3d' ? '420px' : undefined,
   }
 
@@ -162,16 +164,23 @@ export const ClockDisplay: React.FC<ClockDisplayProps> = ({
 
   // Estimate exact total horizontal width in "em" so digits ALWAYS fit cleanly
   // inside both the viewport and the SVG ring (no overflow in fullscreen!).
+  const spacingEm = settings.letterSpacing
   const totalDigitChars = segments.reduce((acc, s) => acc + s.value.length, 0)
+  const intraDigitGaps = segments.reduce((acc, s) => acc + Math.max(0, s.value.length - 1), 0)
   const sepCount = Math.max(0, segments.length - 1)
   const boxPaddingEm = hasBox ? segments.length * 0.48 : isPill ? 0.9 : 0
+  const sepMarginEm = (hasBox ? 0.09 : 0.02) + spacingEm * 0.55
   const spacingExtraEm =
-    Math.max(0, settings.letterSpacing) * (totalDigitChars + sepCount)
-  const msWidthEm = msText !== undefined ? (fontOpt.digitWidthEm * 2 + 0.25) * 0.46 + 0.14 : 0
+    Math.max(0, spacingEm) * intraDigitGaps +
+    Math.max(0, sepMarginEm) * sepCount * 2
+  const msWidthEm =
+    msText !== undefined
+      ? (fontOpt.digitWidthEm * 2 + 0.28 + Math.max(0, spacingEm * 0.6)) * 0.44 + 0.14
+      : 0
   const periodWidthEm = period ? 0.55 : 0
   const estimatedWidthEm =
     totalDigitChars * fontOpt.digitWidthEm +
-    sepCount * (fontOpt.sepWidthEm + (hasBox ? 0.18 : 0.06)) +
+    sepCount * fontOpt.sepWidthEm +
     boxPaddingEm +
     spacingExtraEm +
     msWidthEm +
@@ -212,7 +221,7 @@ export const ClockDisplay: React.FC<ClockDisplayProps> = ({
       settings.font === 'display'
         ? Math.max(400, settings.fontWeight)
         : settings.fontWeight,
-    letterSpacing: `${settings.letterSpacing}em`,
+    letterSpacing: '0em',
     color: isOutline ? 'transparent' : urgent ? '#ef4444' : settings.textColor,
     WebkitTextStroke: isOutline
       ? `${clampedFontSizePx > 90 ? 3 : 2}px ${urgent ? '#ef4444' : settings.textColor}`
@@ -279,8 +288,8 @@ export const ClockDisplay: React.FC<ClockDisplayProps> = ({
                 }`}
                 style={{
                   width: `${fontOpt.sepWidthEm}em`,
-                  marginLeft: hasBox ? '0.09em' : '0.02em',
-                  marginRight: hasBox ? '0.09em' : '0.02em',
+                  marginLeft: `${Math.max(-0.06, sepMarginEm)}em`,
+                  marginRight: `${Math.max(-0.06, sepMarginEm)}em`,
                   opacity: isOutline ? 0.9 : 0.48,
                   transform: 'translateY(-0.06em)',
                 }}
@@ -318,6 +327,7 @@ export const ClockDisplay: React.FC<ClockDisplayProps> = ({
                       key={cIdx}
                       char={ch}
                       widthEm={fontOpt.digitWidthEm}
+                      marginLeftEm={cIdx > 0 ? spacingEm : 0}
                       animation={settings.digitAnimation}
                     />
                   ))}
@@ -340,6 +350,7 @@ export const ClockDisplay: React.FC<ClockDisplayProps> = ({
                     key={cIdx}
                     char={ch}
                     widthEm={fontOpt.digitWidthEm}
+                    marginLeftEm={cIdx > 0 ? spacingEm : 0}
                     animation={settings.digitAnimation}
                   />
                 ))}
@@ -370,7 +381,10 @@ export const ClockDisplay: React.FC<ClockDisplayProps> = ({
               <span
                 key={i}
                 className="inline-flex justify-center shrink-0"
-                style={{ width: `${fontOpt.digitWidthEm}em` }}
+                style={{
+                  width: `${fontOpt.digitWidthEm}em`,
+                  marginLeft: i > 0 ? `${spacingEm * 0.6}em` : undefined,
+                }}
               >
                 {ch}
               </span>
